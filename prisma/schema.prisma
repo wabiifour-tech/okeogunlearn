@@ -1,0 +1,549 @@
+// OKE OGUN LEARN — Prisma schema
+// Production: Supabase PostgreSQL (see DEPLOYMENT.md).
+// Local SQLite development: use prisma/schema.sqlite.prisma
+//   npx prisma generate --schema prisma/schema.sqlite.prisma
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ─────────────────────────── Users & Roles ───────────────────────────
+
+model User {
+  id           String     @id @default(cuid())
+  regId        String     @unique // OGL-2027-0001
+  email        String     @unique
+  passwordHash String
+  firstName    String
+  lastName     String
+  phone        String
+  whatsapp     String
+  state        String
+  school       String
+  currentClass String // SS1 | SS2 | SS3 | GRADUATE
+  examType     String // WAEC | NECO | JAMB
+  examYear     String // 2027 ...
+  role         Role       @default(STUDENT)
+  status       UserStatus @default(ACTIVE)
+  createdAt    DateTime   @default(now())
+  updatedAt    DateTime   @updatedAt
+
+  payments      Payment[]
+  enrolments    Enrolment[]
+  attempts      CbtAttempt[]
+  bookmarks     Bookmark[]
+  mistakeItems  MistakeItem[]
+  certificates  Certificate[]
+  notifications Notification[]
+  auditLogs     AuditLog[]     @relation("AuditActor")
+  reviewedBy    Payment[]      @relation("PaymentReviewer")
+  createdItems  Question[]     @relation("QuestionAuthor")
+  liveClasses   LiveClass[]    @relation("LiveClassInstructor")
+  lessonProgress LessonProgress[]
+  submissions    AssignmentSubmission[]
+  instructorAssignments InstructorAssignment[]
+  tutorMessages  AiTutorMessage[]
+  streak         UserStreak?
+  badgeAwards    BadgeAward[]
+}
+
+enum Role {
+  SUPER_ADMIN
+  ADMIN
+  INSTRUCTOR
+  STUDENT
+}
+
+enum UserStatus {
+  ACTIVE
+  SUSPENDED
+}
+
+// ─────────────────────────── Academic sessions ───────────────────────────
+
+model AcademicSession {
+  id        String   @id @default(cuid())
+  name      String   @unique // 2026/2027
+  isCurrent Boolean  @default(false)
+  createdAt DateTime @default(now())
+}
+
+// Exam years e.g. 2027, 2028 — admin-managed
+model ExamYear {
+  year     String  @id
+  isActive Boolean @default(true)
+}
+
+// ─────────────────────────── Courses & Entitlements ───────────────────────────
+
+model Course {
+  id             String  @id @default(cuid())
+  slug           String  @unique // mathematics | english | combined
+  name           String
+  price          Int // naira
+  durationMonths Int // access duration, default 12
+  description    String
+  features       String // JSON array of strings
+  isActive       Boolean @default(true)
+  sortOrder      Int     @default(0)
+
+  payments   Payment[]
+  enrolments Enrolment[]
+  certificates Certificate[]
+  liveClasses  LiveClass[]
+  modules      LessonModule[]
+  lessons      Lesson[]
+  materials    Material[]
+  assignments  Assignment[]
+  instructors  InstructorAssignment[]
+}
+
+model Enrolment {
+  id              String          @id @default(cuid())
+  userId          String
+  courseId        String
+  status          EnrolmentStatus @default(ACTIVE)
+  source          String          @default("PAYMENT") // PAYMENT | ADMIN | RENEWAL
+  grantedAt       DateTime        @default(now())
+  accessExpiresAt DateTime
+
+  user   User   @relation(fields: [userId], references: [id])
+  course Course @relation(fields: [courseId], references: [id])
+
+  @@unique([userId, courseId])
+}
+
+enum EnrolmentStatus {
+  ACTIVE
+  EXPIRED
+  REVOKED
+}
+
+// ─────────────────────────── Payments (bank transfer verification) ───────────────────────────
+
+model Payment {
+  id           String       @id @default(cuid())
+  reference    String       @unique // OGL-PAY-XXXXXX
+  userId       String
+  courseId     String
+  amount       Int // naira
+  status       PaymentState @default(PENDING)
+  method       String       @default("BANK_TRANSFER")
+  payerName    String // name on the bank account used
+  note         String?
+  adminNote    String? // verification decision note
+  reviewedById String?
+  reviewedAt   DateTime?
+  createdAt    DateTime     @default(now())
+  updatedAt    DateTime     @updatedAt
+
+  user       User   @relation(fields: [userId], references: [id])
+  course     Course @relation(fields: [courseId], references: [id])
+  reviewedBy User?  @relation("PaymentReviewer", fields: [reviewedById], references: [id])
+}
+
+enum PaymentState {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+// ─────────────────────────── Settings & Audit ───────────────────────────
+
+model Setting {
+  key         String   @id
+  value       String
+  updatedAt   DateTime @updatedAt
+  updatedById String?
+}
+
+model AuditLog {
+  id         String   @id @default(cuid())
+  actorId    String?
+  actorEmail String
+  action     String // PAYMENT_APPROVE, STUDENT_SUSPEND, SETTING_UPDATE, LOGIN, ...
+  entity     String
+  entityId   String?
+  details    String?
+  createdAt  DateTime @default(now())
+
+  actor User? @relation("AuditActor", fields: [actorId], references: [id])
+}
+
+// ─────────────────────────── Announcements & Notifications ───────────────────────────
+
+model Announcement {
+  id          String   @id @default(cuid())
+  title       String
+  body        String
+  audience    String   @default("ALL") // ALL | STUDENTS
+  isActive    Boolean  @default(true)
+  createdById String?
+  createdAt   DateTime @default(now())
+}
+
+model Notification {
+  id        String   @id @default(cuid())
+  userId    String
+  title     String
+  body      String
+  link      String? // optional in-app deep link
+  isRead    Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id])
+}
+
+// ─────────────────────────── CBT question bank & attempts ───────────────────────────
+
+model Subject {
+  id        String  @id @default(cuid())
+  name      String  @unique // Mathematics, English Language, Physics...
+  slug      String  @unique // mathematics, english-language, physics
+  isActive  Boolean @default(true)
+  isFree    Boolean @default(true)
+  sortOrder Int     @default(0)
+
+  questions   Question[]
+  attempts    CbtAttempt[]
+  memoryItems MemoryBoxItem[]
+  curriculum  CurriculumTopic[]
+}
+
+model Question {
+  id             String  @id @default(cuid())
+  subjectId      String
+  topic          String
+  questionText   String
+  options        String // JSON array of 4 strings
+  correctIndex   Int
+  explanation    String
+  isVerifiedPast Boolean @default(false) // true => authentic past question; must carry source
+  sourceLabel    String // "WAEC 2023" or "Oke Ogun Practice"
+  examType       String // WAEC | NECO | JAMB | GENERAL
+  year           String?
+  difficulty     String  @default("MEDIUM") // EASY | MEDIUM | HARD
+  isActive       Boolean @default(true)
+  createdById    String?
+  createdAt      DateTime @default(now())
+
+  subject      Subject       @relation(fields: [subjectId], references: [id])
+  author       User?         @relation("QuestionAuthor", fields: [createdById], references: [id])
+  bookmarks    Bookmark[]
+  mistakeItems MistakeItem[]
+}
+
+model CbtAttempt {
+  id             String    @id @default(cuid())
+  userId         String?
+  guestToken     String? // anonymous visitors
+  subjectId      String
+  mode           String    @default("QUICK") // QUICK | TOPIC | TIMED | MOCK | DAILY | MISTAKES
+  topic          String?
+  totalQuestions Int
+  correctCount   Int
+  scorePercent   Float
+  grade          String? // WAEC grade A1 | B2 | B3 | C4 | C5 | C6 | D7 | E8 | F9
+  durationSec    Int? // planned session duration (0 = untimed)
+  timeSpentSec   Int       @default(0)
+  details        String    @default("[]") // JSON per-question results
+  startedAt      DateTime  @default(now())
+  submittedAt    DateTime?
+
+  user    User?   @relation(fields: [userId], references: [id])
+  subject Subject @relation(fields: [subjectId], references: [id])
+}
+
+// ─────────────────────────── Curriculum (full WAEC/NECO syllabus, Phase 3) ───────────────────────────
+
+model CurriculumTopic {
+  id        String   @id @default(cuid())
+  subjectId String
+  examBody  String   @default("WAEC & NECO") // WAEC | NECO | WAEC & NECO
+  title     String
+  details   String? // subtopics, semicolon-separated
+  level     String? // SS1 | SS2 | SS3 | GENERAL
+  sortOrder Int      @default(0)
+  createdAt DateTime @default(now())
+
+  subject Subject @relation(fields: [subjectId], references: [id], onDelete: Cascade)
+
+  @@unique([subjectId, examBody, title])
+  @@index([subjectId])
+}
+
+// Guest daily usage: 10 free questions per day by default (configurable)
+model GuestUsage {
+  id          String @id @default(cuid())
+  day         String // YYYY-MM-DD
+  fingerprint String
+  count       Int    @default(0)
+
+  @@unique([day, fingerprint])
+}
+
+// ─────────────────────────── Memory Box ───────────────────────────
+
+model MemoryBoxItem {
+  id              String   @id @default(cuid())
+  subjectId       String
+  category        String // CONCEPT | DEFINITION | FORMULA | EXAMPLE | APPLICATION | RECALL
+  title           String
+  content         String
+  example         String?
+  examApplication String?
+  recallQuestion  String?
+  recallAnswer    String?
+  tags            String?
+  isActive        Boolean  @default(true)
+  createdAt       DateTime @default(now())
+
+  subject Subject @relation(fields: [subjectId], references: [id])
+}
+
+// ─────────────────────────── Bookmarks & Mistake bank ───────────────────────────
+
+model Bookmark {
+  id         String   @id @default(cuid())
+  userId     String
+  questionId String
+  createdAt  DateTime @default(now())
+
+  user     User     @relation(fields: [userId], references: [id])
+  question Question @relation(fields: [questionId], references: [id])
+
+  @@unique([userId, questionId])
+}
+
+model MistakeItem {
+  id          String   @id @default(cuid())
+  userId      String
+  questionId  String
+  wrongCount  Int      @default(1)
+  resolved    Boolean  @default(false)
+  lastWrongAt DateTime @default(now())
+
+  user     User     @relation(fields: [userId], references: [id])
+  question Question @relation(fields: [questionId], references: [id])
+
+  @@unique([userId, questionId])
+}
+
+// ─────────────────────────── JAMB waitlist ───────────────────────────
+
+model WaitlistEntry {
+  id        String   @id @default(cuid())
+  fullName  String
+  email     String   @unique
+  phone     String
+  subjects  String // JSON array
+  createdAt DateTime @default(now())
+}
+
+// ─────────────────────────── LMS: modules, lessons, materials (Phase 2) ───────────────────────────
+
+model LessonModule {
+  id          String  @id @default(cuid())
+  courseId    String
+  title       String
+  description String?
+  sortOrder   Int     @default(0)
+
+  course  Course   @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  lessons Lesson[]
+
+  @@unique([courseId, title])
+}
+
+model Lesson {
+  id          String   @id @default(cuid())
+  moduleId    String
+  courseId    String
+  title       String
+  summary     String?
+  videoUrl    String? // instructor-supplied YouTube/embeddable URL — never invented by the platform
+  notes       String? // lesson notes, $...$ math rendered with KaTeX
+  durationMin Int?
+  isPublished Boolean  @default(false)
+  sortOrder   Int      @default(0)
+  createdById String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  // ── AI Classroom (additive, instructor-controlled) ──
+  aiClassroomEnabled Boolean @default(false)
+  narrationScript    String? // JSON scenes[] — pre-generated from verified notes, stored (cost control)
+  scriptStatus       String  @default("NONE") // NONE | READY
+  tutorNotes         String? // instructor guidance passed to the AI tutor
+  keywords           String? // JSON string[] — terms highlighted in captions
+  narrationAudioUrl  String? // optional instructor-supplied studio-quality audio
+
+  module   LessonModule     @relation(fields: [moduleId], references: [id], onDelete: Cascade)
+  course   Course           @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  progress LessonProgress[]
+  materials Material[]
+  tutorMessages AiTutorMessage[]
+
+  @@index([courseId])
+  @@index([moduleId])
+}
+
+model AiTutorMessage {
+  id        String   @id @default(cuid())
+  userId    String
+  lessonId  String
+  role      String // STUDENT | TUTOR
+  content   String
+  provider  String   @default("local") // zai | local
+  createdAt DateTime @default(now())
+
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  lesson Lesson @relation(fields: [lessonId], references: [id], onDelete: Cascade)
+
+  @@index([userId, lessonId])
+}
+
+model Material {
+  id          String   @id @default(cuid())
+  courseId    String
+  lessonId    String?
+  title       String
+  url         String // hosted file link (Drive/hosting) — permanent file storage arrives with Supabase Storage
+  kind        String   @default("PDF") // PDF | DOC | SLIDES | LINK | VIDEO
+  createdById String?
+  createdAt   DateTime @default(now())
+
+  course Course  @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  lesson Lesson? @relation(fields: [lessonId], references: [id], onDelete: SetNull)
+
+  @@index([courseId])
+}
+
+model LessonProgress {
+  id          String   @id @default(cuid())
+  userId      String
+  lessonId    String
+  completedAt DateTime @default(now())
+
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  lesson Lesson @relation(fields: [lessonId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, lessonId])
+}
+
+// ─────────────────────────── Assignments (Phase 2) ───────────────────────────
+
+model Assignment {
+  id           String    @id @default(cuid())
+  courseId     String
+  title        String
+  instructions String
+  dueAt        DateTime?
+  maxScore     Int       @default(100)
+  isPublished  Boolean   @default(true)
+  createdById  String?
+  createdAt    DateTime  @default(now())
+
+  course      Course                 @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  submissions AssignmentSubmission[]
+
+  @@index([courseId])
+}
+
+model AssignmentSubmission {
+  id           String    @id @default(cuid())
+  assignmentId String
+  userId       String
+  content      String // typed answer
+  linkUrl      String? // optional link to the student's document
+  status       String    @default("SUBMITTED") // SUBMITTED | GRADED | RETURNED
+  score        Int?
+  feedback     String?
+  gradedById   String?
+  gradedAt     DateTime?
+  submittedAt  DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  assignment Assignment @relation(fields: [assignmentId], references: [id], onDelete: Cascade)
+  user       User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([assignmentId, userId])
+}
+
+// ─────────────────────────── Instructor assignments (Phase 2) ───────────────────────────
+
+model InstructorAssignment {
+  id        String   @id @default(cuid())
+  userId    String
+  courseId  String
+  createdAt DateTime @default(now())
+
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  course Course @relation(fields: [courseId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, courseId])
+}
+
+// ─────────────────────────── Live classes (Phase 2) ───────────────────────────
+
+model LiveClass {
+  id           String   @id @default(cuid())
+  courseId     String
+  instructorId String?
+  title        String
+  description  String?
+  scheduledFor DateTime
+  status       String   @default("SCHEDULED") // SCHEDULED | LIVE | COMPLETED | CANCELLED
+  joinUrl      String? // external classroom / stream link
+  createdAt    DateTime @default(now())
+
+  course     Course @relation(fields: [courseId], references: [id])
+  instructor User?  @relation("LiveClassInstructor", fields: [instructorId], references: [id])
+}
+
+// ─────────────────────────── Gamification: streaks & badges (Phase 5) ───────────────────────────
+
+// Daily study streak — one row per student, day keys in Africa/Lagos (WAT, UTC+1)
+model UserStreak {
+  id            String   @id @default(cuid())
+  userId        String   @unique
+  currentStreak Int      @default(0)
+  longestStreak Int      @default(0)
+  lastActiveDate String // YYYY-MM-DD (Lagos calendar day of the last counted activity)
+  updatedAt     DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+// Badge awards — idempotent per user+code (catalog lives in src/lib/badges.ts)
+model BadgeAward {
+  id        String   @id @default(cuid())
+  userId    String
+  code      String // catalog code e.g. PRACTICE_10
+  awardedAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, code])
+  @@index([userId])
+}
+
+// ─────────────────────────── Certificates (Phase 4-ready model) ───────────────────────────
+
+model Certificate {
+  id            String   @id @default(cuid())
+  serial        String   @unique // OGL-CERT-0001
+  userId        String
+  courseId      String
+  completionPct Float
+  verifyCode    String   @unique
+  issuedAt      DateTime @default(now())
+
+  user   User   @relation(fields: [userId], references: [id])
+  course Course @relation(fields: [courseId], references: [id])
+}

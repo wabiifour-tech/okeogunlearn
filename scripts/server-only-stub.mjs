@@ -1,0 +1,7 @@
+/** Test-only loader: stubs the `server-only` guard package (no-op outside Next). */
+export async function resolve(specifier, context, next) {
+  if (specifier === "server-only") {
+    return { url: "data:text/javascript,export{}", shortCircuit: true };
+  }
+  return next(specifier, context);
+}
