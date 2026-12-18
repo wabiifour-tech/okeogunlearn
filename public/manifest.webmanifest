@@ -1,0 +1,40 @@
+{
+  "name": "OKE OGUN LEARN — WAEC · NECO · JAMB Prep",
+  "short_name": "Oke Ogun Learn",
+  "description": "Online lessons, revision tools and CBT practice for SS1–SS3 students preparing for WAEC, NECO and JAMB.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#0B1F4D",
+  "theme_color": "#0B1F4D",
+  "categories": ["education"],
+  "icons": [
+    { "src": "/logo-mark-96.png", "sizes": "96x96", "type": "image/png", "purpose": "any" },
+    { "src": "/logo-mark.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/logo-mark.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    {
+      "name": "Free CBT Practice",
+      "short_name": "CBT Practice",
+      "description": "Practice exam-style CBT questions",
+      "url": "/free-cbt",
+      "icons": [{ "src": "/logo-mark-96.png", "sizes": "96x96" }]
+    },
+    {
+      "name": "My Dashboard",
+      "short_name": "Dashboard",
+      "description": "Open the student dashboard",
+      "url": "/dashboard",
+      "icons": [{ "src": "/logo-mark-96.png", "sizes": "96x96" }]
+    },
+    {
+      "name": "Memory Box",
+      "short_name": "Memory Box",
+      "description": "Flashcards and revision notes",
+      "url": "/memory-box",
+      "icons": [{ "src": "/logo-mark-96.png", "sizes": "96x96" }]
+    }
+  ]
+}
