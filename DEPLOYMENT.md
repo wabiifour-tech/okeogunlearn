@@ -14,6 +14,9 @@ This guide takes the application to production: GitHub source control at
 
 ## Step 1 — Push this code to GitHub
 
+**Status: done.** `main` on `wabiifour-tech/okeogunlearn` carries the
+production launch commit. The steps below are kept for reference only.
+
 The working copy here is a ready git repository (branch `main`). Two ways to
 get it into `wabiifour-tech/okeogunlearn`:
 
@@ -53,21 +56,16 @@ then on github.com → your repo → *Add file → Upload everything* and commit
    postgresql://postgres.<project-ref>:<password>@aws-0-<region>.pooler.supabase.com:6543/postgres
    ```
 
-## Step 3 — Create the database schema + seed
+## Step 3 — Create the database schema + seed (one paste, no tools)
 
-`prisma/schema.prisma` is already PostgreSQL — no code changes needed. From a
-machine with the repo cloned and a `.env` containing your Supabase
-`DATABASE_URL`:
+In Supabase: **SQL Editor → New query** → paste the entire contents of
+`supabase/migrations/okeogun-setup.sql` → **Run**. That single tested file
+creates every table, index, the deny-by-default Row Level Security policies
+and all seed data. No Node.js, no npm, no git needed.
 
-```bash
-npm install
-# Option A (recommended): paste supabase/migrations/001_initial_schema.sql
-#           into the Supabase SQL editor and run it — this also creates the
-#           deny-by-default Row Level Security policies.
-# Option B: push the schema directly
-npx prisma db push --skip-generate
-npm run db:seed                # courses, settings, subjects, questions
-```
+(Schema-only alternative for developers: paste
+`supabase/migrations/001_initial_schema.sql`, then run `npm run db:seed`
+from a cloned repo with `DATABASE_URL` set.)
 
 The seed creates the two paid courses at the current prices:
 **Mathematics ₦3,000 · English Language ₦3,000 · Combined package ₦5,000**

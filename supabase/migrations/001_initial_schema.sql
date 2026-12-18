@@ -1,301 +1,692 @@
--- ═══════════════════════════════════════════════════════════════════════════
--- OKE OGUN LEARN — Supabase PostgreSQL initial schema
--- Run in the Supabase SQL editor, or `npx prisma migrate deploy` after
--- switching the Prisma datasource provider to "postgresql".
--- ═══════════════════════════════════════════════════════════════════════════
+-- ═══════════════════════════════════════════════════════════════════
+-- OKE OGUN LEARN — Supabase PostgreSQL schema (Prisma-generated)
+-- Generated from prisma/schema.prisma so table/column names match the
+-- application exactly. NOTE: this file is schema-only (no seed data).
+-- For a one-paste setup WITH seed data use okeogun-setup.sql instead.
+-- ═══════════════════════════════════════════════════════════════════
 
--- Enable required extensions
 create extension if not exists "pgcrypto";
 
--- ─────────────────────────── Users & roles ───────────────────────────
-create type "Role" as enum ('SUPER_ADMIN', 'ADMIN', 'INSTRUCTOR', 'STUDENT');
-create type "UserStatus" as enum ('ACTIVE', 'SUSPENDED');
+-- CreateSchema
+CREATE SCHEMA IF NOT EXISTS "public";
 
-create table "users" (
-  "id"            text primary key default gen_random_uuid()::text,
-  "regId"         text unique not null,
-  "email"         text unique not null,
-  "passwordHash"  text not null,
-  "firstName"     text not null,
-  "lastName"      text not null,
-  "phone"         text not null,
-  "whatsapp"      text not null,
-  "state"         text not null,
-  "school"        text not null,
-  "currentClass"  text not null,
-  "examType"      text not null,
-  "examYear"      text not null,
-  "role"          "Role" not null default 'STUDENT',
-  "status"        "UserStatus" not null default 'ACTIVE',
-  "createdAt"     timestamptz not null default now(),
-  "updatedAt"     timestamptz not null default now()
+-- CreateEnum
+CREATE TYPE "Role" AS ENUM ('SUPER_ADMIN', 'ADMIN', 'INSTRUCTOR', 'STUDENT');
+
+-- CreateEnum
+CREATE TYPE "UserStatus" AS ENUM ('ACTIVE', 'SUSPENDED');
+
+-- CreateEnum
+CREATE TYPE "EnrolmentStatus" AS ENUM ('ACTIVE', 'EXPIRED', 'REVOKED');
+
+-- CreateEnum
+CREATE TYPE "PaymentState" AS ENUM ('PENDING', 'APPROVED', 'REJECTED');
+
+-- CreateTable
+CREATE TABLE "User" (
+    "id" TEXT NOT NULL,
+    "regId" TEXT NOT NULL,
+    "email" TEXT NOT NULL,
+    "passwordHash" TEXT NOT NULL,
+    "firstName" TEXT NOT NULL,
+    "lastName" TEXT NOT NULL,
+    "phone" TEXT NOT NULL,
+    "whatsapp" TEXT NOT NULL,
+    "state" TEXT NOT NULL,
+    "school" TEXT NOT NULL,
+    "currentClass" TEXT NOT NULL,
+    "examType" TEXT NOT NULL,
+    "examYear" TEXT NOT NULL,
+    "role" "Role" NOT NULL DEFAULT 'STUDENT',
+    "status" "UserStatus" NOT NULL DEFAULT 'ACTIVE',
+    "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "updatedAt" TIMESTAMP(3) NOT NULL,
+
+    CONSTRAINT "User_pkey" PRIMARY KEY ("id")
 );
 
-create table "academic_sessions" (
-  "id"        text primary key default gen_random_uuid()::text,
-  "name"      text unique not null,   -- 2026/2027
-  "isCurrent" boolean not null default false,
-  "createdAt" timestamptz not null default now()
+-- CreateTable
+CREATE TABLE "AcademicSession" (
+    "id" TEXT NOT NULL,
+    "name" TEXT NOT NULL,
+    "isCurrent" BOOLEAN NOT NULL DEFAULT false,
+    "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+
+    CONSTRAINT "AcademicSession_pkey" PRIMARY KEY ("id")
 );
 
-create table "exam_years" (
-  "year"     text primary key,
-  "isActive" boolean not null default true
+-- CreateTable
+CREATE TABLE "ExamYear" (
+    "year" TEXT NOT NULL,
+    "isActive" BOOLEAN NOT NULL DEFAULT true,
+
+    CONSTRAINT "ExamYear_pkey" PRIMARY KEY ("year")
 );
 
--- ─────────────────────────── Courses & entitlements ───────────────────────────
-create type "EnrolmentStatus" as enum ('ACTIVE', 'EXPIRED', 'REVOKED');
+-- CreateTable
+CREATE TABLE "Course" (
+    "id" TEXT NOT NULL,
+    "slug" TEXT NOT NULL,
+    "name" TEXT NOT NULL,
+    "price" INTEGER NOT NULL,
+    "durationMonths" INTEGER NOT NULL,
+    "description" TEXT NOT NULL,
+    "features" TEXT NOT NULL,
+    "isActive" BOOLEAN NOT NULL DEFAULT true,
+    "sortOrder" INTEGER NOT NULL DEFAULT 0,
 
-create table "courses" (
-  "id"             text primary key default gen_random_uuid()::text,
-  "slug"           text unique not null,
-  "name"           text not null,
-  "price"          integer not null,
-  "durationMonths" integer not null,
-  "description"    text not null,
-  "features"       text not null,
-  "isActive"       boolean not null default true,
-  "sortOrder"      integer not null default 0
+    CONSTRAINT "Course_pkey" PRIMARY KEY ("id")
 );
 
-create table "enrolments" (
-  "id"              text primary key default gen_random_uuid()::text,
-  "userId"          text not null references "users"("id") on delete cascade,
-  "courseId"        text not null references "courses"("id") on delete cascade,
-  "status"          "EnrolmentStatus" not null default 'ACTIVE',
-  "source"          text not null default 'PAYMENT',
-  "grantedAt"       timestamptz not null default now(),
-  "accessExpiresAt" timestamptz not null,
-  unique ("userId", "courseId")
+-- CreateTable
+CREATE TABLE "Enrolment" (
+    "id" TEXT NOT NULL,
+    "userId" TEXT NOT NULL,
+    "courseId" TEXT NOT NULL,
+    "status" "EnrolmentStatus" NOT NULL DEFAULT 'ACTIVE',
+    "source" TEXT NOT NULL DEFAULT 'PAYMENT',
+    "grantedAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "accessExpiresAt" TIMESTAMP(3) NOT NULL,
+
+    CONSTRAINT "Enrolment_pkey" PRIMARY KEY ("id")
 );
 
--- ─────────────────────────── Payments ───────────────────────────
-create type "PaymentState" as enum ('PENDING', 'APPROVED', 'REJECTED');
+-- CreateTable
+CREATE TABLE "Payment" (
+    "id" TEXT NOT NULL,
+    "reference" TEXT NOT NULL,
+    "userId" TEXT NOT NULL,
+    "courseId" TEXT NOT NULL,
+    "amount" INTEGER NOT NULL,
+    "status" "PaymentState" NOT NULL DEFAULT 'PENDING',
+    "method" TEXT NOT NULL DEFAULT 'BANK_TRANSFER',
+    "payerName" TEXT NOT NULL,
+    "note" TEXT,
+    "adminNote" TEXT,
+    "reviewedById" TEXT,
+    "reviewedAt" TIMESTAMP(3),
+    "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "updatedAt" TIMESTAMP(3) NOT NULL,
 
-create table "payments" (
-  "id"           text primary key default gen_random_uuid()::text,
-  "reference"    text unique not null,
-  "userId"       text not null references "users"("id") on delete cascade,
-  "courseId"     text not null references "courses"("id"),
-  "amount"       integer not null,
-  "status"       "PaymentState" not null default 'PENDING',
-  "method"       text not null default 'BANK_TRANSFER',
-  "payerName"    text not null,
-  "note"         text,
-  "adminNote"    text,
-  "reviewedById" text references "users"("id"),
-  "reviewedAt"   timestamptz,
-  "createdAt"    timestamptz not null default now(),
-  "updatedAt"    timestamptz not null default now()
+    CONSTRAINT "Payment_pkey" PRIMARY KEY ("id")
 );
 
--- ─────────────────────────── Settings & audit ───────────────────────────
-create table "settings" (
-  "key"         text primary key,
-  "value"       text not null,
-  "updatedAt"   timestamptz not null default now(),
-  "updatedById" text
+-- CreateTable
+CREATE TABLE "Setting" (
+    "key" TEXT NOT NULL,
+    "value" TEXT NOT NULL,
+    "updatedAt" TIMESTAMP(3) NOT NULL,
+    "updatedById" TEXT,
+
+    CONSTRAINT "Setting_pkey" PRIMARY KEY ("key")
 );
 
-create table "audit_logs" (
-  "id"         text primary key default gen_random_uuid()::text,
-  "actorId"    text references "users"("id"),
-  "actorEmail" text not null,
-  "action"     text not null,
-  "entity"     text not null,
-  "entityId"   text,
-  "details"    text,
-  "createdAt"  timestamptz not null default now()
+-- CreateTable
+CREATE TABLE "AuditLog" (
+    "id" TEXT NOT NULL,
+    "actorId" TEXT,
+    "actorEmail" TEXT NOT NULL,
+    "action" TEXT NOT NULL,
+    "entity" TEXT NOT NULL,
+    "entityId" TEXT,
+    "details" TEXT,
+    "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+
+    CONSTRAINT "AuditLog_pkey" PRIMARY KEY ("id")
 );
 
--- ─────────────────────────── Announcements & notifications ───────────────────────────
-create table "announcements" (
-  "id"          text primary key default gen_random_uuid()::text,
-  "title"       text not null,
-  "body"        text not null,
-  "audience"    text not null default 'ALL',
-  "isActive"    boolean not null default true,
-  "createdById" text,
-  "createdAt"   timestamptz not null default now()
+-- CreateTable
+CREATE TABLE "Announcement" (
+    "id" TEXT NOT NULL,
+    "title" TEXT NOT NULL,
+    "body" TEXT NOT NULL,
+    "audience" TEXT NOT NULL DEFAULT 'ALL',
+    "isActive" BOOLEAN NOT NULL DEFAULT true,
+    "createdById" TEXT,
+    "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+
+    CONSTRAINT "Announcement_pkey" PRIMARY KEY ("id")
 );
 
-create table "notifications" (
-  "id"        text primary key default gen_random_uuid()::text,
-  "userId"    text not null references "users"("id") on delete cascade,
-  "title"     text not null,
-  "body"      text not null,
-  "isRead"    boolean not null default false,
-  "createdAt" timestamptz not null default now()
+-- CreateTable
+CREATE TABLE "Notification" (
+    "id" TEXT NOT NULL,
+    "userId" TEXT NOT NULL,
+    "title" TEXT NOT NULL,
+    "body" TEXT NOT NULL,
+    "link" TEXT,
+    "isRead" BOOLEAN NOT NULL DEFAULT false,
+    "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+
+    CONSTRAINT "Notification_pkey" PRIMARY KEY ("id")
 );
 
--- ─────────────────────────── CBT ───────────────────────────
-create table "subjects" (
-  "id"        text primary key default gen_random_uuid()::text,
-  "name"      text unique not null,
-  "slug"      text unique not null,
-  "isActive"  boolean not null default true,
-  "isFree"    boolean not null default true,
-  "sortOrder" integer not null default 0
+-- CreateTable
+CREATE TABLE "Subject" (
+    "id" TEXT NOT NULL,
+    "name" TEXT NOT NULL,
+    "slug" TEXT NOT NULL,
+    "isActive" BOOLEAN NOT NULL DEFAULT true,
+    "isFree" BOOLEAN NOT NULL DEFAULT true,
+    "sortOrder" INTEGER NOT NULL DEFAULT 0,
+
+    CONSTRAINT "Subject_pkey" PRIMARY KEY ("id")
 );
 
-create table "questions" (
-  "id"             text primary key default gen_random_uuid()::text,
-  "subjectId"      text not null references "subjects"("id"),
-  "topic"          text not null,
-  "questionText"   text not null,
-  "options"        text not null,
-  "correctIndex"   integer not null,
-  "explanation"    text not null,
-  "isVerifiedPast" boolean not null default false,
-  "sourceLabel"    text not null,
-  "examType"       text not null default 'GENERAL',
-  "year"           text,
-  "difficulty"     text not null default 'MEDIUM',
-  "isActive"       boolean not null default true,
-  "createdById"    text references "users"("id"),
-  "createdAt"      timestamptz not null default now()
+-- CreateTable
+CREATE TABLE "Question" (
+    "id" TEXT NOT NULL,
+    "subjectId" TEXT NOT NULL,
+    "topic" TEXT NOT NULL,
+    "questionText" TEXT NOT NULL,
+    "options" TEXT NOT NULL,
+    "correctIndex" INTEGER NOT NULL,
+    "explanation" TEXT NOT NULL,
+    "isVerifiedPast" BOOLEAN NOT NULL DEFAULT false,
+    "sourceLabel" TEXT NOT NULL,
+    "examType" TEXT NOT NULL,
+    "year" TEXT,
+    "difficulty" TEXT NOT NULL DEFAULT 'MEDIUM',
+    "isActive" BOOLEAN NOT NULL DEFAULT true,
+    "createdById" TEXT,
+    "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+
+    CONSTRAINT "Question_pkey" PRIMARY KEY ("id")
 );
 
-create table "cbt_attempts" (
-  "id"             text primary key default gen_random_uuid()::text,
-  "userId"         text references "users"("id") on delete set null,
-  "guestToken"     text,
-  "subjectId"      text not null references "subjects"("id"),
-  "mode"           text not null default 'QUICK',
-  "topic"          text,
-  "totalQuestions" integer not null,
-  "correctCount"   integer not null,
-  "scorePercent"   double precision not null,
-  "timeSpentSec"   integer not null default 0,
-  "details"        text not null default '[]',
-  "startedAt"      timestamptz not null default now(),
-  "submittedAt"    timestamptz
+-- CreateTable
+CREATE TABLE "CbtAttempt" (
+    "id" TEXT NOT NULL,
+    "userId" TEXT,
+    "guestToken" TEXT,
+    "subjectId" TEXT NOT NULL,
+    "mode" TEXT NOT NULL DEFAULT 'QUICK',
+    "topic" TEXT,
+    "totalQuestions" INTEGER NOT NULL,
+    "correctCount" INTEGER NOT NULL,
+    "scorePercent" DOUBLE PRECISION NOT NULL,
+    "grade" TEXT,
+    "durationSec" INTEGER,
+    "timeSpentSec" INTEGER NOT NULL DEFAULT 0,
+    "details" TEXT NOT NULL DEFAULT '[]',
+    "startedAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "submittedAt" TIMESTAMP(3),
+
+    CONSTRAINT "CbtAttempt_pkey" PRIMARY KEY ("id")
 );
 
-create table "guest_usage" (
-  "id"          text primary key default gen_random_uuid()::text,
-  "day"         text not null,
-  "fingerprint" text not null,
-  "count"       integer not null default 0,
-  unique ("day", "fingerprint")
+-- CreateTable
+CREATE TABLE "CurriculumTopic" (
+    "id" TEXT NOT NULL,
+    "subjectId" TEXT NOT NULL,
+    "examBody" TEXT NOT NULL DEFAULT 'WAEC & NECO',
+    "title" TEXT NOT NULL,
+    "details" TEXT,
+    "level" TEXT,
+    "sortOrder" INTEGER NOT NULL DEFAULT 0,
+    "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+
+    CONSTRAINT "CurriculumTopic_pkey" PRIMARY KEY ("id")
 );
 
--- ─────────────────────────── Memory Box ───────────────────────────
-create table "memory_box_items" (
-  "id"              text primary key default gen_random_uuid()::text,
-  "subjectId"       text not null references "subjects"("id"),
-  "category"        text not null,
-  "title"           text not null,
-  "content"         text not null,
-  "example"         text,
-  "examApplication" text,
-  "recallQuestion"  text,
-  "recallAnswer"    text,
-  "tags"            text,
-  "isActive"        boolean not null default true,
-  "createdAt"       timestamptz not null default now()
+-- CreateTable
+CREATE TABLE "GuestUsage" (
+    "id" TEXT NOT NULL,
+    "day" TEXT NOT NULL,
+    "fingerprint" TEXT NOT NULL,
+    "count" INTEGER NOT NULL DEFAULT 0,
+
+    CONSTRAINT "GuestUsage_pkey" PRIMARY KEY ("id")
 );
 
--- ─────────────────────────── Bookmarks & mistake bank ───────────────────────────
-create table "bookmarks" (
-  "id"         text primary key default gen_random_uuid()::text,
-  "userId"     text not null references "users"("id") on delete cascade,
-  "questionId" text not null references "questions"("id") on delete cascade,
-  "createdAt"  timestamptz not null default now(),
-  unique ("userId", "questionId")
+-- CreateTable
+CREATE TABLE "MemoryBoxItem" (
+    "id" TEXT NOT NULL,
+    "subjectId" TEXT NOT NULL,
+    "category" TEXT NOT NULL,
+    "title" TEXT NOT NULL,
+    "content" TEXT NOT NULL,
+    "example" TEXT,
+    "examApplication" TEXT,
+    "recallQuestion" TEXT,
+    "recallAnswer" TEXT,
+    "tags" TEXT,
+    "isActive" BOOLEAN NOT NULL DEFAULT true,
+    "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+
+    CONSTRAINT "MemoryBoxItem_pkey" PRIMARY KEY ("id")
 );
 
-create table "mistake_items" (
-  "id"          text primary key default gen_random_uuid()::text,
-  "userId"      text not null references "users"("id") on delete cascade,
-  "questionId"  text not null references "questions"("id") on delete cascade,
-  "wrongCount"  integer not null default 1,
-  "resolved"    boolean not null default false,
-  "lastWrongAt" timestamptz not null default now(),
-  unique ("userId", "questionId")
+-- CreateTable
+CREATE TABLE "Bookmark" (
+    "id" TEXT NOT NULL,
+    "userId" TEXT NOT NULL,
+    "questionId" TEXT NOT NULL,
+    "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+
+    CONSTRAINT "Bookmark_pkey" PRIMARY KEY ("id")
 );
 
--- ─────────────────────────── JAMB waitlist ───────────────────────────
-create table "waitlist_entries" (
-  "id"        text primary key default gen_random_uuid()::text,
-  "fullName"  text not null,
-  "email"     text unique not null,
-  "phone"     text not null,
-  "subjects"  text not null,
-  "createdAt" timestamptz not null default now()
+-- CreateTable
+CREATE TABLE "MistakeItem" (
+    "id" TEXT NOT NULL,
+    "userId" TEXT NOT NULL,
+    "questionId" TEXT NOT NULL,
+    "wrongCount" INTEGER NOT NULL DEFAULT 1,
+    "resolved" BOOLEAN NOT NULL DEFAULT false,
+    "lastWrongAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+
+    CONSTRAINT "MistakeItem_pkey" PRIMARY KEY ("id")
 );
 
--- ─────────────────────────── Live classes (Phase 2-ready) ───────────────────────────
-create table "live_classes" (
-  "id"           text primary key default gen_random_uuid()::text,
-  "courseId"     text not null references "courses"("id") on delete cascade,
-  "instructorId" text references "users"("id"),
-  "title"        text not null,
-  "description"  text,
-  "scheduledFor" timestamptz not null,
-  "status"       text not null default 'SCHEDULED',
-  "joinUrl"      text,
-  "createdAt"    timestamptz not null default now()
+-- CreateTable
+CREATE TABLE "WaitlistEntry" (
+    "id" TEXT NOT NULL,
+    "fullName" TEXT NOT NULL,
+    "email" TEXT NOT NULL,
+    "phone" TEXT NOT NULL,
+    "subjects" TEXT NOT NULL,
+    "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+
+    CONSTRAINT "WaitlistEntry_pkey" PRIMARY KEY ("id")
 );
 
--- ─────────────────────────── Certificates (Phase 4-ready) ───────────────────────────
-create table "certificates" (
-  "id"            text primary key default gen_random_uuid()::text,
-  "serial"        text unique not null,
-  "userId"        text not null references "users"("id") on delete cascade,
-  "courseId"      text not null references "courses"("id"),
-  "completionPct" double precision not null,
-  "verifyCode"    text unique not null,
-  "issuedAt"      timestamptz not null default now()
+-- CreateTable
+CREATE TABLE "LessonModule" (
+    "id" TEXT NOT NULL,
+    "courseId" TEXT NOT NULL,
+    "title" TEXT NOT NULL,
+    "description" TEXT,
+    "sortOrder" INTEGER NOT NULL DEFAULT 0,
+
+    CONSTRAINT "LessonModule_pkey" PRIMARY KEY ("id")
 );
 
--- ═══════════════════════════════════════════════════════════════════════════
--- Indexes
--- ═══════════════════════════════════════════════════════════════════════════
-create index on "payments" ("status", "createdAt");
-create index on "payments" ("userId");
-create index on "enrolments" ("userId", "status");
-create index on "questions" ("subjectId", "isActive");
-create index on "cbt_attempts" ("userId", "submittedAt");
-create index on "cbt_attempts" ("guestToken");
-create index on "notifications" ("userId", "isRead");
-create index on "audit_logs" ("createdAt" desc);
-create index on "guest_usage" ("day", "fingerprint");
+-- CreateTable
+CREATE TABLE "Lesson" (
+    "id" TEXT NOT NULL,
+    "moduleId" TEXT NOT NULL,
+    "courseId" TEXT NOT NULL,
+    "title" TEXT NOT NULL,
+    "summary" TEXT,
+    "videoUrl" TEXT,
+    "notes" TEXT,
+    "durationMin" INTEGER,
+    "isPublished" BOOLEAN NOT NULL DEFAULT false,
+    "sortOrder" INTEGER NOT NULL DEFAULT 0,
+    "createdById" TEXT,
+    "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "updatedAt" TIMESTAMP(3) NOT NULL,
+    "aiClassroomEnabled" BOOLEAN NOT NULL DEFAULT false,
+    "narrationScript" TEXT,
+    "scriptStatus" TEXT NOT NULL DEFAULT 'NONE',
+    "tutorNotes" TEXT,
+    "keywords" TEXT,
+    "narrationAudioUrl" TEXT,
 
--- ═══════════════════════════════════════════════════════════════════════════
--- ROW LEVEL SECURITY
---
--- OKE OGUN LEARN performs every database operation through the Next.js server
--- (server-side authorisation in src/lib/auth.ts + requireRole checks). The
--- application connects with the Prisma `postgres` user which bypasses
--- PostgREST RLS, while the policies below deny all direct `anon`/`authenticated`
--- (client-side Supabase SDK) access. This guarantees students can never read
--- another student's records or unpaid content, and that instructors cannot
--- touch financial records, even if a key leaks.
--- ═══════════════════════════════════════════════════════════════════════════
+    CONSTRAINT "Lesson_pkey" PRIMARY KEY ("id")
+);
 
-alter table "users"            enable row level security;
-alter table "payments"         enable row level security;
-alter table "enrolments"       enable row level security;
-alter table "settings"         enable row level security;
-alter table "audit_logs"       enable row level security;
-alter table "notifications"    enable row level security;
-alter table "questions"        enable row level security;
-alter table "cbt_attempts"     enable row level security;
-alter table "guest_usage"      enable row level security;
-alter table "memory_box_items" enable row level security;
-alter table "bookmarks"        enable row level security;
-alter table "mistake_items"    enable row level security;
-alter table "waitlist_entries" enable row level security;
-alter table "announcements"    enable row level security;
-alter table "live_classes"     enable row level security;
-alter table "certificates"     enable row level security;
-alter table "subjects"         enable row level security;
-alter table "courses"          enable row level security;
-alter table "academic_sessions" enable row level security;
-alter table "exam_years"       enable row level security;
+-- CreateTable
+CREATE TABLE "AiTutorMessage" (
+    "id" TEXT NOT NULL,
+    "userId" TEXT NOT NULL,
+    "lessonId" TEXT NOT NULL,
+    "role" TEXT NOT NULL,
+    "content" TEXT NOT NULL,
+    "provider" TEXT NOT NULL DEFAULT 'local',
+    "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
 
--- Deny-by-default: no policies for anon/authenticated are created, so
--- PostgREST access is fully blocked. Server-side (Prisma) access is unaffected.
--- Public read-only surfaces are intentionally NOT exposed via PostgREST;
--- they are rendered server-side after entitlement checks.
+    CONSTRAINT "AiTutorMessage_pkey" PRIMARY KEY ("id")
+);
+
+-- CreateTable
+CREATE TABLE "Material" (
+    "id" TEXT NOT NULL,
+    "courseId" TEXT NOT NULL,
+    "lessonId" TEXT,
+    "title" TEXT NOT NULL,
+    "url" TEXT NOT NULL,
+    "kind" TEXT NOT NULL DEFAULT 'PDF',
+    "createdById" TEXT,
+    "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+
+    CONSTRAINT "Material_pkey" PRIMARY KEY ("id")
+);
+
+-- CreateTable
+CREATE TABLE "LessonProgress" (
+    "id" TEXT NOT NULL,
+    "userId" TEXT NOT NULL,
+    "lessonId" TEXT NOT NULL,
+    "completedAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+
+    CONSTRAINT "LessonProgress_pkey" PRIMARY KEY ("id")
+);
+
+-- CreateTable
+CREATE TABLE "Assignment" (
+    "id" TEXT NOT NULL,
+    "courseId" TEXT NOT NULL,
+    "title" TEXT NOT NULL,
+    "instructions" TEXT NOT NULL,
+    "dueAt" TIMESTAMP(3),
+    "maxScore" INTEGER NOT NULL DEFAULT 100,
+    "isPublished" BOOLEAN NOT NULL DEFAULT true,
+    "createdById" TEXT,
+    "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+
+    CONSTRAINT "Assignment_pkey" PRIMARY KEY ("id")
+);
+
+-- CreateTable
+CREATE TABLE "AssignmentSubmission" (
+    "id" TEXT NOT NULL,
+    "assignmentId" TEXT NOT NULL,
+    "userId" TEXT NOT NULL,
+    "content" TEXT NOT NULL,
+    "linkUrl" TEXT,
+    "status" TEXT NOT NULL DEFAULT 'SUBMITTED',
+    "score" INTEGER,
+    "feedback" TEXT,
+    "gradedById" TEXT,
+    "gradedAt" TIMESTAMP(3),
+    "submittedAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "updatedAt" TIMESTAMP(3) NOT NULL,
+
+    CONSTRAINT "AssignmentSubmission_pkey" PRIMARY KEY ("id")
+);
+
+-- CreateTable
+CREATE TABLE "InstructorAssignment" (
+    "id" TEXT NOT NULL,
+    "userId" TEXT NOT NULL,
+    "courseId" TEXT NOT NULL,
+    "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+
+    CONSTRAINT "InstructorAssignment_pkey" PRIMARY KEY ("id")
+);
+
+-- CreateTable
+CREATE TABLE "LiveClass" (
+    "id" TEXT NOT NULL,
+    "courseId" TEXT NOT NULL,
+    "instructorId" TEXT,
+    "title" TEXT NOT NULL,
+    "description" TEXT,
+    "scheduledFor" TIMESTAMP(3) NOT NULL,
+    "status" TEXT NOT NULL DEFAULT 'SCHEDULED',
+    "joinUrl" TEXT,
+    "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+
+    CONSTRAINT "LiveClass_pkey" PRIMARY KEY ("id")
+);
+
+-- CreateTable
+CREATE TABLE "UserStreak" (
+    "id" TEXT NOT NULL,
+    "userId" TEXT NOT NULL,
+    "currentStreak" INTEGER NOT NULL DEFAULT 0,
+    "longestStreak" INTEGER NOT NULL DEFAULT 0,
+    "lastActiveDate" TEXT NOT NULL,
+    "updatedAt" TIMESTAMP(3) NOT NULL,
+
+    CONSTRAINT "UserStreak_pkey" PRIMARY KEY ("id")
+);
+
+-- CreateTable
+CREATE TABLE "BadgeAward" (
+    "id" TEXT NOT NULL,
+    "userId" TEXT NOT NULL,
+    "code" TEXT NOT NULL,
+    "awardedAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+
+    CONSTRAINT "BadgeAward_pkey" PRIMARY KEY ("id")
+);
+
+-- CreateTable
+CREATE TABLE "Certificate" (
+    "id" TEXT NOT NULL,
+    "serial" TEXT NOT NULL,
+    "userId" TEXT NOT NULL,
+    "courseId" TEXT NOT NULL,
+    "completionPct" DOUBLE PRECISION NOT NULL,
+    "verifyCode" TEXT NOT NULL,
+    "issuedAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+
+    CONSTRAINT "Certificate_pkey" PRIMARY KEY ("id")
+);
+
+-- CreateIndex
+CREATE UNIQUE INDEX "User_regId_key" ON "User"("regId");
+
+-- CreateIndex
+CREATE UNIQUE INDEX "User_email_key" ON "User"("email");
+
+-- CreateIndex
+CREATE UNIQUE INDEX "AcademicSession_name_key" ON "AcademicSession"("name");
+
+-- CreateIndex
+CREATE UNIQUE INDEX "Course_slug_key" ON "Course"("slug");
+
+-- CreateIndex
+CREATE UNIQUE INDEX "Enrolment_userId_courseId_key" ON "Enrolment"("userId", "courseId");
+
+-- CreateIndex
+CREATE UNIQUE INDEX "Payment_reference_key" ON "Payment"("reference");
+
+-- CreateIndex
+CREATE UNIQUE INDEX "Subject_name_key" ON "Subject"("name");
+
+-- CreateIndex
+CREATE UNIQUE INDEX "Subject_slug_key" ON "Subject"("slug");
+
+-- CreateIndex
+CREATE INDEX "CurriculumTopic_subjectId_idx" ON "CurriculumTopic"("subjectId");
+
+-- CreateIndex
+CREATE UNIQUE INDEX "CurriculumTopic_subjectId_examBody_title_key" ON "CurriculumTopic"("subjectId", "examBody", "title");
+
+-- CreateIndex
+CREATE UNIQUE INDEX "GuestUsage_day_fingerprint_key" ON "GuestUsage"("day", "fingerprint");
+
+-- CreateIndex
+CREATE UNIQUE INDEX "Bookmark_userId_questionId_key" ON "Bookmark"("userId", "questionId");
+
+-- CreateIndex
+CREATE UNIQUE INDEX "MistakeItem_userId_questionId_key" ON "MistakeItem"("userId", "questionId");
+
+-- CreateIndex
+CREATE UNIQUE INDEX "WaitlistEntry_email_key" ON "WaitlistEntry"("email");
+
+-- CreateIndex
+CREATE UNIQUE INDEX "LessonModule_courseId_title_key" ON "LessonModule"("courseId", "title");
+
+-- CreateIndex
+CREATE INDEX "Lesson_courseId_idx" ON "Lesson"("courseId");
+
+-- CreateIndex
+CREATE INDEX "Lesson_moduleId_idx" ON "Lesson"("moduleId");
+
+-- CreateIndex
+CREATE INDEX "AiTutorMessage_userId_lessonId_idx" ON "AiTutorMessage"("userId", "lessonId");
+
+-- CreateIndex
+CREATE INDEX "Material_courseId_idx" ON "Material"("courseId");
+
+-- CreateIndex
+CREATE UNIQUE INDEX "LessonProgress_userId_lessonId_key" ON "LessonProgress"("userId", "lessonId");
+
+-- CreateIndex
+CREATE INDEX "Assignment_courseId_idx" ON "Assignment"("courseId");
+
+-- CreateIndex
+CREATE UNIQUE INDEX "AssignmentSubmission_assignmentId_userId_key" ON "AssignmentSubmission"("assignmentId", "userId");
+
+-- CreateIndex
+CREATE UNIQUE INDEX "InstructorAssignment_userId_courseId_key" ON "InstructorAssignment"("userId", "courseId");
+
+-- CreateIndex
+CREATE UNIQUE INDEX "UserStreak_userId_key" ON "UserStreak"("userId");
+
+-- CreateIndex
+CREATE INDEX "BadgeAward_userId_idx" ON "BadgeAward"("userId");
+
+-- CreateIndex
+CREATE UNIQUE INDEX "BadgeAward_userId_code_key" ON "BadgeAward"("userId", "code");
+
+-- CreateIndex
+CREATE UNIQUE INDEX "Certificate_serial_key" ON "Certificate"("serial");
+
+-- CreateIndex
+CREATE UNIQUE INDEX "Certificate_verifyCode_key" ON "Certificate"("verifyCode");
+
+-- AddForeignKey
+ALTER TABLE "Enrolment" ADD CONSTRAINT "Enrolment_userId_fkey" FOREIGN KEY ("userId") REFERENCES "User"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "Enrolment" ADD CONSTRAINT "Enrolment_courseId_fkey" FOREIGN KEY ("courseId") REFERENCES "Course"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "Payment" ADD CONSTRAINT "Payment_userId_fkey" FOREIGN KEY ("userId") REFERENCES "User"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "Payment" ADD CONSTRAINT "Payment_courseId_fkey" FOREIGN KEY ("courseId") REFERENCES "Course"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "Payment" ADD CONSTRAINT "Payment_reviewedById_fkey" FOREIGN KEY ("reviewedById") REFERENCES "User"("id") ON DELETE SET NULL ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "AuditLog" ADD CONSTRAINT "AuditLog_actorId_fkey" FOREIGN KEY ("actorId") REFERENCES "User"("id") ON DELETE SET NULL ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "Notification" ADD CONSTRAINT "Notification_userId_fkey" FOREIGN KEY ("userId") REFERENCES "User"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "Question" ADD CONSTRAINT "Question_subjectId_fkey" FOREIGN KEY ("subjectId") REFERENCES "Subject"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "Question" ADD CONSTRAINT "Question_createdById_fkey" FOREIGN KEY ("createdById") REFERENCES "User"("id") ON DELETE SET NULL ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "CbtAttempt" ADD CONSTRAINT "CbtAttempt_userId_fkey" FOREIGN KEY ("userId") REFERENCES "User"("id") ON DELETE SET NULL ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "CbtAttempt" ADD CONSTRAINT "CbtAttempt_subjectId_fkey" FOREIGN KEY ("subjectId") REFERENCES "Subject"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "CurriculumTopic" ADD CONSTRAINT "CurriculumTopic_subjectId_fkey" FOREIGN KEY ("subjectId") REFERENCES "Subject"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "MemoryBoxItem" ADD CONSTRAINT "MemoryBoxItem_subjectId_fkey" FOREIGN KEY ("subjectId") REFERENCES "Subject"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "Bookmark" ADD CONSTRAINT "Bookmark_userId_fkey" FOREIGN KEY ("userId") REFERENCES "User"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "Bookmark" ADD CONSTRAINT "Bookmark_questionId_fkey" FOREIGN KEY ("questionId") REFERENCES "Question"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "MistakeItem" ADD CONSTRAINT "MistakeItem_userId_fkey" FOREIGN KEY ("userId") REFERENCES "User"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "MistakeItem" ADD CONSTRAINT "MistakeItem_questionId_fkey" FOREIGN KEY ("questionId") REFERENCES "Question"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "LessonModule" ADD CONSTRAINT "LessonModule_courseId_fkey" FOREIGN KEY ("courseId") REFERENCES "Course"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "Lesson" ADD CONSTRAINT "Lesson_moduleId_fkey" FOREIGN KEY ("moduleId") REFERENCES "LessonModule"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "Lesson" ADD CONSTRAINT "Lesson_courseId_fkey" FOREIGN KEY ("courseId") REFERENCES "Course"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "AiTutorMessage" ADD CONSTRAINT "AiTutorMessage_userId_fkey" FOREIGN KEY ("userId") REFERENCES "User"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "AiTutorMessage" ADD CONSTRAINT "AiTutorMessage_lessonId_fkey" FOREIGN KEY ("lessonId") REFERENCES "Lesson"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "Material" ADD CONSTRAINT "Material_courseId_fkey" FOREIGN KEY ("courseId") REFERENCES "Course"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "Material" ADD CONSTRAINT "Material_lessonId_fkey" FOREIGN KEY ("lessonId") REFERENCES "Lesson"("id") ON DELETE SET NULL ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "LessonProgress" ADD CONSTRAINT "LessonProgress_userId_fkey" FOREIGN KEY ("userId") REFERENCES "User"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "LessonProgress" ADD CONSTRAINT "LessonProgress_lessonId_fkey" FOREIGN KEY ("lessonId") REFERENCES "Lesson"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "Assignment" ADD CONSTRAINT "Assignment_courseId_fkey" FOREIGN KEY ("courseId") REFERENCES "Course"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "AssignmentSubmission" ADD CONSTRAINT "AssignmentSubmission_assignmentId_fkey" FOREIGN KEY ("assignmentId") REFERENCES "Assignment"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "AssignmentSubmission" ADD CONSTRAINT "AssignmentSubmission_userId_fkey" FOREIGN KEY ("userId") REFERENCES "User"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "InstructorAssignment" ADD CONSTRAINT "InstructorAssignment_userId_fkey" FOREIGN KEY ("userId") REFERENCES "User"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "InstructorAssignment" ADD CONSTRAINT "InstructorAssignment_courseId_fkey" FOREIGN KEY ("courseId") REFERENCES "Course"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "LiveClass" ADD CONSTRAINT "LiveClass_courseId_fkey" FOREIGN KEY ("courseId") REFERENCES "Course"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "LiveClass" ADD CONSTRAINT "LiveClass_instructorId_fkey" FOREIGN KEY ("instructorId") REFERENCES "User"("id") ON DELETE SET NULL ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "UserStreak" ADD CONSTRAINT "UserStreak_userId_fkey" FOREIGN KEY ("userId") REFERENCES "User"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "BadgeAward" ADD CONSTRAINT "BadgeAward_userId_fkey" FOREIGN KEY ("userId") REFERENCES "User"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "Certificate" ADD CONSTRAINT "Certificate_userId_fkey" FOREIGN KEY ("userId") REFERENCES "User"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "Certificate" ADD CONSTRAINT "Certificate_courseId_fkey" FOREIGN KEY ("courseId") REFERENCES "Course"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+
+-- ═══════════════════════════════════════════════════════════════════
+-- ROW LEVEL SECURITY — deny-by-default
+-- The Next.js server (Prisma) bypasses RLS as table owner. No policies
+-- are created, so Supabase client-side (anon/authenticated) API access
+-- is fully blocked. Defence in depth.
+-- ═══════════════════════════════════════════════════════════════════
+
+alter table "Course" enable row level security;
+alter table "AcademicSession" enable row level security;
+alter table "ExamYear" enable row level security;
+alter table "Payment" enable row level security;
+alter table "AuditLog" enable row level security;
+alter table "Notification" enable row level security;
+alter table "Setting" enable row level security;
+alter table "Announcement" enable row level security;
+alter table "User" enable row level security;
+alter table "CbtAttempt" enable row level security;
+alter table "CurriculumTopic" enable row level security;
+alter table "Subject" enable row level security;
+alter table "GuestUsage" enable row level security;
+alter table "MemoryBoxItem" enable row level security;
+alter table "MistakeItem" enable row level security;
+alter table "LessonModule" enable row level security;
+alter table "WaitlistEntry" enable row level security;
+alter table "Lesson" enable row level security;
+alter table "AiTutorMessage" enable row level security;
+alter table "Material" enable row level security;
+alter table "Bookmark" enable row level security;
+alter table "AssignmentSubmission" enable row level security;
+alter table "InstructorAssignment" enable row level security;
+alter table "LiveClass" enable row level security;
+alter table "UserStreak" enable row level security;
+alter table "BadgeAward" enable row level security;
+alter table "Certificate" enable row level security;
+alter table "Assignment" enable row level security;
+alter table "Enrolment" enable row level security;
+alter table "Question" enable row level security;
+alter table "LessonProgress" enable row level security;
