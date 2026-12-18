@@ -163,6 +163,16 @@ async function main() {
     return { slug, picked, perTopic, count, finalTopics, mix, retagged };
   });
 
+  // ── 2b. Optional dump mode (QBANK_DUMP=1): write the exact trimmed banks to
+  // JSON and exit — lets remote importers (e.g. Supabase) reuse identical data
+  // without running the slow single-transaction import.
+  if (process.env.QBANK_DUMP) {
+    const dump = trimmed.map(({ slug, picked }) => ({ slug, questions: picked }));
+    fs.writeFileSync(process.env.QBANK_DUMP, JSON.stringify(dump));
+    console.log(`Dumped ${trimmed.length} subject banks → ${process.env.QBANK_DUMP}`);
+    return;
+  }
+
   // ── 3. Back up the database file ──
   const dbUrl = process.env.DATABASE_URL ?? "";
   const dbFile = dbUrl.startsWith("file:") ? dbUrl.slice(5) : null;
@@ -177,7 +187,7 @@ async function main() {
 
   // ── 4. Import everything in one transaction ──
   const importedAll = [];
-  await prisma.$transaction(async (tx) => {
+  await prisma.$transaction(async (tx) => { // long import — extended timeout
     let sortOrder = 1;
     for (const { slug, picked, finalTopics, mix, retagged } of trimmed) {
       // Subject row
