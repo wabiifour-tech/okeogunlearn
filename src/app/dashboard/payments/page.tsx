@@ -116,7 +116,7 @@ export default async function PaymentsPage({
       <div className="card">
         <h2 className="font-display text-lg font-bold text-navy">Add or renew a course</h2>
         <p className="mt-1 text-sm text-slate-500">
-          Purchasing Mathematics never unlocks English lessons and vice versa — each course needs its own verified payment. The combined package covers both.
+          Mathematics and English Language are paid for separately. The combined package covers both subjects in one payment.
         </p>
         <div className="mt-4">
           <AddCourseForm courses={courses.map((c) => ({ slug: c.slug, name: c.name, price: c.price }))} />

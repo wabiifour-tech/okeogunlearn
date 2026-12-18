@@ -53,7 +53,7 @@ export default async function LoginPage({
             ))}
           </div>
           <p className="relative text-xs text-white/40">
-            {settings.current_session} session · Passwords are encrypted and never stored in plain text
+            Questions on Oke Ogun Learn are written to match what the exams actually test.
           </p>
         </div>
 

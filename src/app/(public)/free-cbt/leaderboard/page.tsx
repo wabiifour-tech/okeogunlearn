@@ -40,7 +40,7 @@ export default async function PublicLeaderboardPage({
         <div>
           <h1 className="font-display text-2xl font-extrabold text-navy sm:text-3xl">CBT Leaderboard</h1>
           <p className="mt-1 text-sm text-slate-600">
-            2 points per correct answer · +10 bonus per A1 session · guests are not ranked
+            Finish a practice session to earn your place on the board.
           </p>
         </div>
         <Link href="/free-cbt" className="btn-outline !px-4 !py-2 text-sm">
@@ -69,7 +69,7 @@ export default async function PublicLeaderboardPage({
           <div>
             <p className="font-semibold text-navy">Leaderboards are currently switched off</p>
             <p className="mt-1 text-sm text-slate-600">
-              Practice still counts — streaks and badges keep recording quietly and will appear here once leaderboards are enabled.
+              Your practice is still being counted — streaks and badges will show here once leaderboards are turned on.
             </p>
           </div>
         </div>

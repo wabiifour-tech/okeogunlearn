@@ -5,6 +5,7 @@ import { useState } from "react";
 import { usePathname } from "next/navigation";
 import { Menu, X, Phone } from "lucide-react";
 import { Logo } from "./logo";
+import { LogoutButton } from "./logout-button";
 
 const NAV = [
   { href: "/", label: "Home" },
@@ -16,9 +17,16 @@ const NAV = [
   { href: "/contact", label: "Contact" },
 ];
 
+function userHome(role: string): { href: string; label: string } {
+  if (role === "STUDENT") return { href: "/dashboard", label: "My Dashboard" };
+  if (role === "INSTRUCTOR") return { href: "/instructor", label: "Instructor Studio" };
+  return { href: "/admin", label: "Admin Console" };
+}
+
 export function SiteHeader({ phone1, user }: { phone1: string; user?: { firstName: string; role: string } | null }) {
   const [open, setOpen] = useState(false);
   const pathname = usePathname();
+  const home = user ? userHome(user.role) : null;
 
   return (
     <header className="sticky top-0 z-40 border-b border-slate-200/80 bg-white/95 backdrop-blur">
@@ -41,11 +49,10 @@ export function SiteHeader({ phone1, user }: { phone1: string; user?: { firstNam
           <a href={`tel:${phone1.replace(/\s/g, "")}`} className="flex items-center gap-1.5 rounded-lg px-3 py-2 text-sm font-medium text-slate-600 hover:text-navy">
             <Phone size={15} /> {phone1}
           </a>
-          {user ? (
+          {user && home ? (
             <>
-              <Link href={user.role === "STUDENT" ? "/dashboard" : "/admin"} className="btn-outline !px-4 !py-2">
-                {user.firstName}'s {user.role === "STUDENT" ? "Dashboard" : "Console"}
-              </Link>
+              <Link href={home.href} className="btn-primary !px-5 !py-2">{home.label}</Link>
+              <LogoutButton className="flex items-center gap-1.5 rounded-lg px-3 py-2 text-sm font-medium text-slate-600 transition hover:text-red-600" />
             </>
           ) : (
             <>
@@ -64,7 +71,23 @@ export function SiteHeader({ phone1, user }: { phone1: string; user?: { firstNam
         </button>
       </div>
       {open && (
-        <nav className="border-t border-slate-100 bg-white px-4 pb-4 pt-2 lg:hidden">
+        <nav className="border-t border-slate-100 bg-white px-4 pb-4 pt-3 lg:hidden">
+          {user && home ? (
+            <div className="mb-2 flex gap-2">
+              <Link href={home.href} onClick={() => setOpen(false)} className="btn-primary flex-1">
+                {home.label}
+              </Link>
+              <LogoutButton
+                onClick={() => setOpen(false)}
+                className="flex items-center justify-center gap-1.5 rounded-xl border border-slate-200 px-4 py-2.5 text-sm font-medium text-slate-600 hover:border-red-200 hover:text-red-600"
+              />
+            </div>
+          ) : (
+            <div className="mb-2 flex gap-2">
+              <Link href="/login" onClick={() => setOpen(false)} className="btn-outline flex-1 !py-2.5">Login</Link>
+              <Link href="/register" onClick={() => setOpen(false)} className="btn-primary flex-1 !py-2.5">Register</Link>
+            </div>
+          )}
           {NAV.map((item) => (
             <Link
               key={item.href}
@@ -77,18 +100,6 @@ export function SiteHeader({ phone1, user }: { phone1: string; user?: { firstNam
               {item.label}
             </Link>
           ))}
-          <div className="mt-3 flex gap-2">
-            {user ? (
-              <Link href={user.role === "STUDENT" ? "/dashboard" : "/admin"} onClick={() => setOpen(false)} className="btn-primary flex-1">
-                {user.firstName}'s {user.role === "STUDENT" ? "Dashboard" : "Console"}
-              </Link>
-            ) : (
-              <>
-                <Link href="/login" onClick={() => setOpen(false)} className="btn-outline flex-1">Login</Link>
-                <Link href="/register" onClick={() => setOpen(false)} className="btn-primary flex-1">Register</Link>
-              </>
-            )}
-          </div>
         </nav>
       )}
     </header>

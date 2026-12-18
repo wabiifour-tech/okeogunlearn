@@ -45,8 +45,8 @@ export default async function TermsPage() {
         <div>
           <h2 className="font-display text-xl font-bold text-navy">4. Course access and entitlements</h2>
           <p className="mt-3 leading-relaxed text-slate-700">
-            Entitlements are enforced individually: paying for Mathematics does not unlock English
-            Language lessons and vice versa. Access expires automatically at the end of the paid
+            Each course is paid for separately: paying for Mathematics does not open English Language lessons
+            and vice versa. Access expires automatically at the end of the paid
             period; you may renew or extend at any time. We may revoke access obtained through
             error, fraud or abuse, with a refund where appropriate.
           </p>

@@ -23,7 +23,7 @@ export default async function MyCoursesPage() {
       <div>
         <h1 className="font-display text-2xl font-extrabold text-navy sm:text-3xl">My Courses</h1>
         <p className="mt-1 text-sm text-slate-500">
-          Entitlements are enforced individually — each course is unlocked by its own verified payment.
+          Each course opens on its own payment — paying for Mathematics does not open English Language.
         </p>
       </div>
 

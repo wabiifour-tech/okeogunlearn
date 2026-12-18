@@ -61,10 +61,9 @@ export default async function FreeCBTPage() {
         <div className="mt-10 rounded-2xl border border-slate-200 bg-cream p-6 text-sm leading-relaxed text-slate-600">
           <p className="font-display text-base font-bold text-navy">About our questions</p>
           <p className="mt-2">
-            Every question is clearly labelled with its source. Genuine verified past questions carry
-            the actual paper (e.g. "WAEC 2023"). Questions written by Oke Ogun are always labelled{" "}
-            <strong>"Oke Ogun Practice"</strong> — we never present practice questions as authentic past
-            questions.
+            Every question shows where it came from. Real past questions carry the actual paper
+            (e.g. "WAEC 2023"), and everything else is marked <strong>"Oke Ogun Practice"</strong> —
+            so you always know what you are revising.
           </p>
           <p className="mt-2">
             Each of the {subjects.length} subjects carries <strong>1,000 senior-secondary questions</strong> built on the
