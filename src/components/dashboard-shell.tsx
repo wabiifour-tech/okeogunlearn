@@ -4,9 +4,9 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
   Award, BarChart3, BookMarked, BookOpen, CalendarDays, ClipboardList, GraduationCap,
-  Home, LayoutDashboard, LogOut, Medal, Menu, MessageSquareWarning, Settings, Trophy, Users, Wallet, X,
+  Home, LayoutDashboard, Medal, Menu, MessageSquareWarning, Settings, Trophy, Users, Wallet, X,
 } from "lucide-react";
-import { logoutAction } from "@/app/actions/auth";
+import { LogoutButton } from "@/components/logout-button";
 import { LogoMark } from "@/components/logo";
 
 const NAV = [
@@ -78,11 +78,7 @@ export function DashboardShell({
         <div className="border-t border-slate-100 p-4">
           <p className="text-sm font-semibold text-navy">{userName}</p>
           <p className="font-mono text-xs text-slate-400">{regId}</p>
-          <form action={logoutAction}>
-            <button className="mt-3 flex w-full items-center justify-center gap-2 rounded-xl border border-slate-200 px-3 py-2 text-sm font-medium text-slate-600 hover:border-red-200 hover:text-red-600">
-              <LogOut size={15} /> Log out
-            </button>
-          </form>
+          <LogoutButton className="mt-3 flex w-full items-center justify-center gap-2 rounded-xl border border-slate-200 px-3 py-2 text-sm font-medium text-slate-600 hover:border-red-200 hover:text-red-600" />
         </div>
       </aside>
 
@@ -102,11 +98,7 @@ export function DashboardShell({
           </summary>
           <div className="max-h-[70vh] overflow-y-auto border-t border-slate-100 px-3 py-3">
             {nav}
-            <form action={logoutAction} className="mt-3 px-1">
-              <button className="flex w-full items-center justify-center gap-2 rounded-xl border border-slate-200 px-3 py-2 text-sm font-medium text-slate-600 hover:border-red-200 hover:text-red-600">
-                <LogOut size={15} /> Log out
-              </button>
-            </form>
+            <LogoutButton className="flex w-full items-center justify-center gap-2 rounded-xl border border-slate-200 px-3 py-2 text-sm font-medium text-slate-600 hover:border-red-200 hover:text-red-600" />
           </div>
         </details>
       </div>
@@ -164,11 +156,7 @@ export function InstructorShell({
         </nav>
         <div className="border-t border-white/10 p-4">
           <p className="text-sm font-semibold">{userName}</p>
-          <form action={logoutAction}>
-            <button className="mt-3 flex w-full items-center justify-center gap-2 rounded-xl border border-white/20 px-3 py-2 text-sm font-medium text-white/80 hover:border-red-300 hover:text-red-300">
-              <LogOut size={15} /> Log out
-            </button>
-          </form>
+          <LogoutButton className="mt-3 flex w-full items-center justify-center gap-2 rounded-xl border border-white/20 px-3 py-2 text-sm font-medium text-white/80 hover:border-red-300 hover:text-red-300" />
         </div>
       </aside>
 
@@ -189,11 +177,7 @@ export function InstructorShell({
                 {item.label}
               </Link>
             ))}
-            <form action={logoutAction} className="mt-3 px-1">
-              <button className="flex w-full items-center justify-center gap-2 rounded-xl border border-white/20 px-3 py-2 text-sm font-medium text-white/80">
-                <LogOut size={15} /> Log out
-              </button>
-            </form>
+            <LogoutButton className="flex w-full items-center justify-center gap-2 rounded-xl border border-white/20 px-3 py-2 text-sm font-medium text-white/80" />
           </nav>
         </details>
       </div>
@@ -258,11 +242,7 @@ export function AdminShell({
         </nav>
         <div className="border-t border-white/10 p-4">
           <p className="text-sm font-semibold">{userName}</p>
-          <form action={logoutAction}>
-            <button className="mt-3 flex w-full items-center justify-center gap-2 rounded-xl border border-white/20 px-3 py-2 text-sm font-medium text-white/80 hover:border-red-300 hover:text-red-300">
-              <LogOut size={15} /> Log out
-            </button>
-          </form>
+          <LogoutButton className="mt-3 flex w-full items-center justify-center gap-2 rounded-xl border border-white/20 px-3 py-2 text-sm font-medium text-white/80 hover:border-red-300 hover:text-red-300" />
         </div>
       </aside>
 
@@ -283,11 +263,7 @@ export function AdminShell({
                 {item.label}
               </Link>
             ))}
-            <form action={logoutAction} className="mt-3 px-1">
-              <button className="flex w-full items-center justify-center gap-2 rounded-xl border border-white/20 px-3 py-2 text-sm font-medium text-white/80">
-                <LogOut size={15} /> Log out
-              </button>
-            </form>
+            <LogoutButton className="flex w-full items-center justify-center gap-2 rounded-xl border border-white/20 px-3 py-2 text-sm font-medium text-white/80" />
           </nav>
         </details>
       </div>
