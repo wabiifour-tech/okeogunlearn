@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowRight, BookOpenCheck, GraduationCap } from "lucide-react";
+import { ArrowRight, BookOpenCheck, GraduationCap, Trophy } from "lucide-react";
 import { prisma } from "@/lib/db";
 
 export const dynamic = "force-dynamic";
@@ -46,6 +46,16 @@ export default async function FreeCBTPage() {
               </p>
             </Link>
           ))}
+        </div>
+
+        <div className="mt-8 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-gold/50 bg-gold/10 px-5 py-4">
+          <p className="flex items-center gap-2 text-sm font-semibold text-navy">
+            <Trophy size={18} className="text-gold" />
+            Think you can top the chart? See who leads this week.
+          </p>
+          <Link href="/free-cbt/leaderboard" className="btn-primary !px-4 !py-2 text-sm">
+            View leaderboard <ArrowRight size={14} />
+          </Link>
         </div>
 
         <div className="mt-10 rounded-2xl border border-slate-200 bg-cream p-6 text-sm leading-relaxed text-slate-600">

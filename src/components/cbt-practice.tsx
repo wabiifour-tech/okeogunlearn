@@ -90,6 +90,7 @@ export function CBTPractice({
   const [elapsed, setElapsed] = useState(0);
   const [dailyRemaining, setDailyRemaining] = useState<number | null>(null);
   const [results, setResults] = useState<ResultDTO[] | null>(null);
+  const [wrongOnly, setWrongOnly] = useState(false);
   const [score, setScore] = useState<{ correct: number; total: number; percent: number; grade?: string } | null>(null);
   const [streakInfo, setStreakInfo] = useState<{ currentStreak: number; longestStreak: number; incremented: boolean } | null>(null);
   const [newBadges, setNewBadges] = useState<Array<{ code: string; name: string; description: string }>>([]);
@@ -283,7 +284,22 @@ export function CBTPractice({
         </div>
 
         <div className="space-y-4">
-          {results.map((r, i) => (
+          {results.some((r) => !r.correct) && (
+            <div className="flex justify-end">
+              <button
+                onClick={() => setWrongOnly((v) => !v)}
+                className={`rounded-full px-4 py-1.5 text-sm font-semibold transition ${
+                  wrongOnly ? "bg-red-500 text-white" : "border border-slate-200 bg-white text-slate-600 hover:border-red-300"
+                }`}
+              >
+                <XCircle size={14} className="mr-1.5 inline" />
+                {wrongOnly ? "Showing wrong only — show all" : "Show wrong only"}
+              </button>
+            </div>
+          )}
+          {results
+            .filter((r) => !wrongOnly || !r.correct)
+            .map((r, i) => (
             <div key={r.id} className="card">
               <div className="flex items-start justify-between gap-3">
                 <p className="font-semibold text-navy">
